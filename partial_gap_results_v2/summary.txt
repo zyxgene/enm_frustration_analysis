@@ -1,0 +1,33 @@
+proteins analysed: 1601
+
+(1) partial correlation, contact level (modularity-adaptive C_mis vs F_ij)
+  mean r_p(C_mis, F)                         = 0.443   (median 0.449)
+  mean r_p(burial: contact number, F)        = -0.452
+  mean r_p(burial: WCN, F)                   = -0.469
+  mean r_p(fluctuation C_ii + C_jj, F)       = 0.423
+  mean partial r | contact number            = 0.296
+  mean partial r | WCN                       = 0.161
+  mean partial r | both burial measures      = 0.167   (fraction > 0: 0.909)
+  mean partial r | fluctuation               = 0.244
+  mean partial r | burial + fluctuation      = 0.137   (fraction > 0: 0.888)
+  retained fraction  <partial|burial> / <r>  = 0.38
+
+    residue level (sums as in Fig. 4)
+  mean r_p(M_res, F_res)                     = 0.615
+  mean r_p(WCN, F_res)                       = -0.682
+  mean partial r | WCN + contact count       = 0.299
+
+(2) modularity vs eigengap (Gamma_0, 12 A)
+  Spearman rho(Q, lambda3/lambda4)           = -0.154
+  Spearman rho(Q, lambda2/lambda3)           = -0.325
+  Spearman rho(Q, shared fraction of C)      = 0.674
+  median lambda3/lambda4:  Q >= Q* 0.708   Q < Q* 0.769
+  Spearman rho(delta r_p, lambda3/lambda4)   = -0.309   (compare rho(delta r_p, Q) = 0.687)
+  Spearman rho(delta r_p, shared fraction)   = 0.675
+  size: rho(N, Q) = 0.911;  given N: rho(Q, shared fraction) = 0.687, rho(delta r_p, Q) = 0.443, rho(delta r_p, shared fraction) = 0.561
+
+(3) masking beyond burial: change of the partial correlation | burial when two shared modes are removed
+  Q >= Q*: mean partial r  full 0.053 -> q=2 0.233   (fraction improved 0.948)
+  Q <  Q*: mean partial r  full 0.083 -> q=2 0.192   (fraction improved 0.772)
+  Spearman rho(change, Q) = 0.234;  rho(change, shared fraction) = 0.425
+  with fluctuation also controlled, Q >= Q*: full 0.013 -> q=2 0.192
