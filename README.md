@@ -1,9 +1,10 @@
 # ENM Frustration
 
 Analysis code relating **local energetic frustration** of residue–residue contacts to the
-**dynamical covariance** predicted by the Gaussian Network Model (GNM), an elastic network model
-(ENM) of protein structure. The notebooks reproduce the panels of Figures 2–4 and Supplementary
-Figures 1–4; `partial_gap_analysis_v2.py` produces Supplementary Figure 5, and
+**dynamical covariance** predicted by elastic network models (ENMs) of protein structure: the
+Gaussian Network Model (GNM) and, for the supplementary ANM analyses, the Anisotropic Network
+Model (ANM). The notebooks reproduce panels of Figures 2–4 and Supplementary Figures 1–4 and 6–7;
+`partial_gap_analysis_v2.py` produces Supplementary Figure 5, and
 `esm_frustration_cluster.py` computes the sequence-based ESM-2 frustration scores used for
 comparison.
 
@@ -54,11 +55,18 @@ The default is `n_rm = 2`. `n_rm = 0` recovers the full `C_ij`.
 ### 4. Modularity-adaptive covariance
 
 The contact graph (edges where `Γ_ij < -0.9`) is partitioned with the Louvain algorithm
-(`python-louvain`) to get the modularity `Q`. Removing the slowest modes helps for modular proteins
-only, so the adaptive scheme uses
+(`python-louvain`, `random_state=0`) to get the modularity `Q`. The adaptive scheme uses
 
 - `C^mis_ij` (`n_rm = 2`) if `Q ≥ Q* = 0.51`
 - `C_ij` (all modes) otherwise
+
+`modularity_calculation.ipynb` generates the fixed GNM cutoff-12 and ANM cutoff-14 modularity
+tables used by `figure_supp3.ipynb` and `figure_supp5.ipynb`. The ANM sweep uses the ANM table
+and the GNM sweeps use the GNM table, even when the covariance cutoff changes. Other notebooks,
+including Figures 3 and 4, calculate modularity in their own analysis functions.
+
+For ANM, the Cartesian covariance is a `3N x 3N` matrix; the trace of each `3 x 3` block gives
+the residue-pair covariance used for correlation with frustration.
 
 ### 5. Residue-level profiles
 
@@ -69,13 +77,15 @@ For Figure 4, the contact matrices are summed column-wise (NaN ignored) to give 
 
 These profiles are correlated with each other and compared against ESM and ProteinMPNN predictors.
 
-### 6. Robustness checks (Supplementary Figures 1–5)
+### 6. Robustness checks (Supplementary Figures 1–7)
 
 - **Alternative frustration indices** (Supp. Fig. 1): the contact-level correlation is repeated with frustration files from the `Function2` and `Packing` sets. Their Z-scores are also correlated directly with the reference set (`Enzyme_Survey`).
-- **Cutoff and mode count** (Supp. Fig. 2): panel a sweeps the contact cutoff `R_c = 6…16 Å` with `n_rm = 0` and `n_rm = 2`; panel b shows `⟨r_p⟩` as a function of the number of modes `K = 10…200`.
+- **Cutoff and mode count** (Supp. Fig. 2): panel a sweeps the contact cutoff `R_c = 6…16 Å` with `n_rm = 0` and `n_rm = 2` requested for modular proteins; panel b shows `⟨r_p⟩` as a function of the number of modes `K = 10…200`.
 - **Distance-weighted GNM** (Supp. Fig. 3): the cutoff Kirchhoff matrix is replaced by a fully connected one with `Γ_ij = -1 / r_ij^p` (`p = 1…6`) and `Γ_ii = -Σ_{j≠i} Γ_ij`. The covariance always uses `C^mis` (`n_rm = 2`); the modularity switch is disabled here.
 - **Number of modes** (Supp. Fig. 4): the full correlation distribution of the modularity-adaptive covariance rebuilt from `K = 10…200` modes.
 - **Burial controls and spectral separation** (Supp. Fig. 5, `partial_gap_analysis_v2.py`): partial correlations of `C^mis_ij` with `FI_ij` after regressing out burial and fluctuation magnitude, and the relation between the modularity `Q` and the spectral weight of the two shared modes.
+- **ANM case studies** (Supp. Fig. 6): correlations for 1MEK and 1GDH at a 14 Å cutoff, with all modes and with two slow modes removed.
+- **ANM and GNM cutoff comparison** (Supp. Fig. 7a): mean Pearson correlations across cutoffs of 6–18 Å, with zero or two slow modes requested for removal from modular proteins.
 
 ### 7. Partial correlations and spectral separation (Supplementary Figure 5)
 
@@ -92,9 +102,8 @@ ProDy required; it falls back to parsing `CA` records directly) that asks two qu
    `(Σ_{k≤2} 1/λ_k) / (Σ_{k≤K} 1/λ_k)`, i.e. the fraction of the resolved covariance carried by the
    two slowest modes, and correlates them with `Q` and with `Δr_p = r_p(n_rm=2) − r_p(n_rm=0)`.
 
-Settings match the notebooks: `R_c = 12 Å`, `K = 50`, `Q* = 0.51`, two shared modes removed when
-`Q ≥ Q*`. The same proteins are dropped as in the notebooks (NaN decoy statistics, contact indices
-outside the C-alpha selection); they are listed in `skipped.csv`.
+The default settings are `R_c = 12 Å`, `K = 50`, `Q* = 0.51`, with two shared modes removed when
+`Q ≥ Q*`. Proteins skipped by the script are listed with their reasons in `skipped.csv`.
 
 ```bash
 python partial_gap_analysis_v2.py --root D:/protein_sets --out partial_gap_results_v2
@@ -143,13 +152,16 @@ longer than `--max-len` or containing non-standard residues are logged to `<outp
 ## File structure
 
 ```
-enm_frustration3/
+enm_frustration_analysis/
 ├── figure_2.ipynb        # Fig. 2: case studies (1MEK, 1GDH)
 ├── figure_3.ipynb        # Fig. 3: survey across protein sets, modularity and mode removal
 ├── figure_4.ipynb        # Fig. 4: residue-level profiles, comparison with ESM / ProteinMPNN
 ├── figure_supp.ipynb     # Supp. Fig. 1: alternative frustration indices
 ├── figure_supp2.ipynb    # Supp. Fig. 3: distance-weighted (1/r^p) GNM
 ├── figure_supp3.ipynb    # Supp. Figs. 2 and 4: cutoff sweep and number of GNM modes
+├── figure_supp4.ipynb    # Supp. Fig. 6: ANM case studies
+├── figure_supp5.ipynb    # Supp. Fig. 7a: ANM and GNM cutoff comparison
+├── modularity_calculation.ipynb  # Generate fixed GNM and ANM modularity tables
 ├── partial_gap_analysis_v2.py  # Supp. Fig. 5: partial correlations and spectral separation (CLI)
 ├── esm_frustration_cluster.py  # residue-level ESM-2 frustration (CLI, GPU-friendly)
 ├── partial_gap_results_v2/  # Supp. Fig. 5 outputs
@@ -173,18 +185,26 @@ enm_frustration3/
 │   ├── figsupp1_fru_comparing_<set>_pear_spr.csv  # FI(<set>) vs. FI(Enzyme_Survey) correlations
 │   ├── figsupp2a_pear_cutoffs.csv           # r_p vs. cutoff R_c (6–16 Å), n_rm = 0 / 2
 │   ├── figsupp3_corr_power_n.csv            # r_p, r_s per protein for each weight power p
-│   └── figsupp4_n_modes_pear_spr.csv        # r_p, r_s per protein for each n_modes
+│   ├── figsupp4_n_modes_pear_spr.csv        # r_p, r_s per protein for each n_modes
+│   ├── figsupp7a_anm_pear_cutoffs.csv       # ANM r_p across cutoffs and mode settings
+│   ├── figsupp7a_gnm_pear_cutoffs.csv       # GNM r_p across cutoffs and mode settings
+│   ├── modularity_anm_cutoff_14.csv          # ANM Q values at 14 Å
+│   └── modularity_gnm_cutoff_12.csv          # GNM Q values at 12 Å
 └── figures/              # Output panels (PNG, 300 dpi)
 ```
 
 Supplementary panels are not grouped by notebook: `figure_supp3.ipynb` produces both Supp. Fig. 2
 (`figsupp2_a.png`, `figsupp2b_n_modes.png`) and Supp. Fig. 4 (`figsupp4_n_modes<n>.png`), while
 `figure_supp2.ipynb` produces Supp. Fig. 3 (`figsupp3_<p>.png`). Supp. Fig. 5 comes from a script
-and is written to `partial_gap_results_v2/`, not to `figures/`.
+and is written to `partial_gap_results_v2/`, not to `figures/`. `figure_supp4.ipynb` writes
+the ANM case studies for Supp. Fig. 6, and `figure_supp5.ipynb` writes the ANM/GNM cutoff
+comparison for Supp. Fig. 7a.
 
 ### External protein sets
 
-The survey loops in `figure_3.ipynb`, `figure_4.ipynb`, `figure_supp*.ipynb` and
+The survey loops in `figure_3.ipynb`, `figure_4.ipynb`, `figure_supp.ipynb`,
+`figure_supp2.ipynb`, `figure_supp3.ipynb`, `figure_supp5.ipynb`,
+`modularity_calculation.ipynb` and
 `partial_gap_analysis_v2.py` read raw structures and frustration files from `D:\protein_sets\`
 (not included in this repository):
 
@@ -192,12 +212,15 @@ The survey loops in `figure_3.ipynb`, `figure_4.ipynb`, `figure_supp*.ipynb` and
 - **Survey sets** (`Monomer_Survey`, `Allostery_Survey`, `Enzyme_Survey`, `BenchMarkII_Monomer_Survey`, `BenchMarkII_Complex_Survey`): flat `<name>.pdb` / `<name>.dat` pairs
 - **Alternative frustration sets** (`Function2`, `Packing`; Supp. Fig. 1 only): flat `<name>.pdb` / `<name>.dat` pairs. Their contacts must be listed in the same order as in `Enzyme_Survey`, because the comparison pairs them by line
 
-For Figures 2–4, the cached CSVs in `data/` let you regenerate every plot without these folders. Skip
-the compute cells and run only the cells that load from `data/`. The supplementary notebooks mix the
-two:
+The cached survey CSVs in `data/` can be used to redraw Figures 3 and 4 without the external
+protein sets by skipping their compute cells and running the setup and plotting cells. Figure 4 also
+uses the cached ESM summaries and `mpnn_energy.h5`; Figure 2 and the ANM case studies use the local
+example files in `pdbs/`. The supplementary notebooks mix computation and plotting:
 
 - **`figure_supp.ipynb`**: each run cell computes, then re-reads the `figsupp1_*` CSV before plotting. Comment out the `cal_corr_*` calls to plot from the cache alone.
 - **`figure_supp2.ipynb` / `figure_supp3.ipynb`**: the loops plot from in-memory lists and only write the CSV at the end. Redrawing from cache means loading `figsupp3_corr_power_n.csv` / `figsupp4_n_modes_pear_spr.csv` and grouping by `power_n` / `n_modes`. The cutoff sweep in `figure_supp3.ipynb` is the exception: it re-reads `figsupp2a_pear_cutoffs.csv` before plotting.
+- **`figure_supp5.ipynb`**: skip the two `calculate_cutoff_correlations` calls and run the subsequent CSV-loading and plotting cells to redraw from the two `figsupp7a_*_pear_cutoffs.csv` tables.
+- **`modularity_calculation.ipynb`**: generates the modularity CSVs required to recompute the `figure_supp3.ipynb` and `figure_supp5.ipynb` surveys; it does not generate a figure.
 - **`partial_gap_analysis_v2.py`** (Supp. Fig. 5): `--plot-only` rebuilds `summary.txt` and the figure from `partial_gap_results_v2/per_protein_partial_gap.csv`, so the protein sets are only needed for the compute pass.
 
 ## Notebooks
@@ -259,10 +282,37 @@ outside this repository.
 ### `figure_supp3.ipynb` – Supplementary Figures 2 and 4: cutoff and number of GNM modes
 
 - **`cal_relation_modu_adjust`**: modularity-adaptive covariance with an explicit `n_modes_remove` (default 2); `n_modes_remove = 0` keeps all modes.
-- **`calc_corr_different_n_modes`**: runs the analysis over all protein sets for a given `n_modes`, `cutoff_val` and `n_modes_remove`.
+- **`calc_corr_different_n_modes`**: runs the analysis over all protein sets for a given `n_modes`, `cutoff_val` and `n_modes_remove`, using `data/modularity_gnm_cutoff_12.csv` for `Q`.
 - **Supp. Fig. 4**: `plot_corr_different_n_modes` draws a Pearson / Spearman histogram → `figsupp4_n_modes<n>.png` for `n_modes` = 10, 20, 40, 50, 60, 80, 100, 150, 200. Per-protein results (NaN removed) → `data/figsupp4_n_modes_pear_spr.csv`.
 - **Supp. Fig. 2b**: `⟨r_p⟩` vs. `n_modes` → `figsupp2b_n_modes.png`.
-- **Supp. Fig. 2a**: cutoff sweep `R_c = 6…16 Å` (step 2) with `n_modes_remove = 0` and `2` → `data/figsupp2a_pear_cutoffs.csv` (rows `pear_nrm0_cutoff_*` / `pear_nrm2_cutoff_*`), plotted as `figsupp2_a.png`.
+- **Supp. Fig. 2a**: cutoff sweep `R_c = 6…16 Å` (step 2), 50 calculated modes and `n_modes_remove = 0` and `2` → `data/figsupp2a_pear_cutoffs.csv` (rows `pear_nrm0_cutoff_*` / `pear_nrm2_cutoff_*`), plotted as `figsupp2_a.png`. The two-mode setting removes modes only when `Q ≥ 0.51`; proteins with missing Pearson correlations in any sweep row are dropped.
+
+### `figure_supp4.ipynb` – Supplementary Figure 6: ANM case studies
+
+Builds ANMs for the local 1MEK and 1GDH structures using a 14 Å cutoff and 50 modes, and
+correlates frustration with residue-pair covariance. For each protein it saves scatter plots with
+all modes and with two slow modes removed: `figsupp_6_1mek.png`,
+`figsupp_6_1mek_mis.png`, `figsupp_6_1gdh.png`, and `figsupp_6_1gdh_mis.png`.
+
+### `figure_supp5.ipynb` – Supplementary Figure 7a: ANM and GNM cutoff sweep
+
+Runs both models across the eight protein sets for cutoffs `R_c = 6…18 Å` (step 2), using 50
+calculated modes and comparing zero with two slow modes requested for removal. Removal occurs
+only for proteins with `Q ≥ 0.51`, using `modularity_anm_cutoff_14.csv` for ANM and
+`modularity_gnm_cutoff_12.csv` for GNM at every covariance cutoff.
+
+For each model, proteins with missing Pearson correlations in any sweep row are dropped before
+saving `data/figsupp7a_anm_pear_cutoffs.csv` or `data/figsupp7a_gnm_pear_cutoffs.csv`.
+The retained proteins can therefore differ between models. The notebook reloads both tables,
+averages each row, and saves the comparison as `figures/figsupp7_a.png`.
+
+### `modularity_calculation.ipynb` – precompute modularity
+
+Builds an unweighted residue contact graph from each protein's GNM or ANM Kirchhoff matrix,
+then computes Louvain modularity with `random_state=0`. The final cell generates
+`data/modularity_anm_cutoff_14.csv` and `data/modularity_gnm_cutoff_12.csv`. Each table contains
+`file_folder`, `method`, `protein_name`, and `Q`; dataset folder names and protein names must
+match those used by the supplementary surveys. Re-running the cell overwrites these tables.
 
 ### `partial_gap_analysis_v2.py` – Supplementary Figure 5: partial correlations and spectral separation
 
@@ -271,7 +321,7 @@ modularity-adaptive covariance from its own Kirchhoff / eigendecomposition, and 
 `per_protein_partial_gap.csv`, `skipped.csv`, `summary.txt` and `FigS5_partial_gap.png/.pdf` into
 `--out` (default `partial_gap_results_v2`).
 
-- **`read_calpha` / `read_frustration`**: C-alpha coordinates (ProDy when available, otherwise a plain `ATOM`/`CA` parser) and the contact list with `FI_ij`; the same proteins are skipped as in the notebooks.
+- **`read_calpha` / `read_frustration`**: C-alpha coordinates (ProDy when available, otherwise a plain `ATOM`/`CA` parser) and the contact list with `FI_ij`.
 - **`kirchhoff` / `modularity` / `band_cov`**: contact Kirchhoff matrix at `R_c = 12 Å`, Louvain `Q` (fixed `random_state`), and the covariance rebuilt from modes `q+2 … K+1`.
 - **`partial_r`**: Pearson correlation of the residuals after regressing both variables on the controls (burial: contact number at 7.3 Å and `WCN`; fluctuation: `C_ii + C_jj`).
 - **`summarise`**: the three blocks written to `summary.txt` — partial correlations (contact and residue level), modularity vs. eigengap, and masking beyond burial.
@@ -328,7 +378,8 @@ pip install torch transformers
 ## Usage
 
 1. Set `project_root` in the paths cell of each notebook to your local clone. All notebooks currently point to `C:\Users\datkj\PycharmProjects\enm_frustration_analysis`.
-2. To recompute the surveys, make the protein sets available and update the `D://protein_sets//...` paths. Otherwise, skip the compute cells and use the cached files in `data/`.
-3. Run the notebook cells in order. Panels are written to `figures/`.
-4. For Supplementary Figure 5, run `partial_gap_analysis_v2.py` separately; it needs the protein sets for the compute pass, but `--plot-only` redraws the summary and the figure from the cached `partial_gap_results_v2/per_protein_partial_gap.csv`.
-5. For the ESM scores, run `esm_frustration_cluster.py` separately (it writes its own CSV and is not called from the notebooks).
+2. To recompute the surveys, make the protein sets available and update the `D:\protein_sets\...` paths in the relevant notebooks. Otherwise, skip compute cells and use the cached files in `data/` where supported.
+3. Before recomputing the surveys in `figure_supp3.ipynb` or `figure_supp5.ipynb`, run `modularity_calculation.ipynb` to regenerate the two modularity tables, or use matching existing tables. The figures' cutoff sweeps keep these reference `Q` values fixed.
+4. Run the relevant notebook cells in order. Panels are written to `figures/`; the modularity notebook writes CSVs to `data/`.
+5. For Supplementary Figure 5, run `partial_gap_analysis_v2.py` separately; it needs the protein sets for the compute pass, but `--plot-only` redraws the summary and the figure from the cached `partial_gap_results_v2/per_protein_partial_gap.csv`.
+6. For the ESM scores, run `esm_frustration_cluster.py` separately (it writes its own CSV and is not called from the notebooks).
